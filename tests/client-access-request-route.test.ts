@@ -14,7 +14,8 @@ vi.mock("@/lib/trusted-clients", () => ({
   hasTrustedClientApproval: hasTrustedClientApprovalMock,
 }));
 
-vi.mock("@/lib/trusted-client-email", () => ({
+vi.mock("@/lib/trusted-client-email", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/trusted-client-email")>(),
   sendTrustedClientMagicLink: sendTrustedClientMagicLinkMock,
 }));
 
@@ -26,6 +27,27 @@ afterEach(() => {
 });
 
 describe("admin magic link send route", () => {
+  test("explains missing production signing configuration without sending email", async () => {
+    const { POST } = await import("@/app/api/admin/trusted-clients/send-link/route");
+    const response = await POST(new Request("https://lumivale.netlify.app/api/admin/trusted-clients/send-link", { method: "POST" }));
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain("TRUSTED_CLIENT_MAGIC_LINK_SECRET");
+    expect(getMongoDbMock).not.toHaveBeenCalled();
+    expect(sendTrustedClientMagicLinkMock).not.toHaveBeenCalled();
+  });
+
+  test("shows safe mail configuration errors to the authenticated admin", async () => {
+    process.env.TRUSTED_CLIENT_MAGIC_LINK_SECRET = "super-secret";
+    hasTrustedClientApprovalMock.mockResolvedValue(true);
+    const { MagicLinkEmailError } = await import("@/lib/trusted-client-email");
+    sendTrustedClientMagicLinkMock.mockRejectedValue(new MagicLinkEmailError("Set SMTP_HOST in the hosting environment and redeploy."));
+    const { POST } = await import("@/app/api/admin/trusted-clients/send-link/route");
+    const body = new FormData();
+    body.set("email", "client@example.com");
+    const response = await POST(new Request("https://lumivale.netlify.app/api/admin/trusted-clients/send-link", { method: "POST", body }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Set SMTP_HOST in the hosting environment and redeploy." });
+  });
   test("blocks unauthenticated requests before accessing data or sending email", async () => {
     requireAdminAccessMock.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
     const { POST } = await import("@/app/api/admin/trusted-clients/send-link/route");

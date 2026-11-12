@@ -16,6 +16,31 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Trusted-client email on Netlify
+
+Configure these environment variables in the Netlify project for the Production
+deploy context, with the Functions scope included:
+
+```text
+TRUSTED_CLIENT_MAGIC_LINK_SECRET=<a stable, long random secret>
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=<Brevo SMTP login>
+SMTP_PASS=<Brevo SMTP key>
+SMTP_FROM=<verified sender address>
+```
+
+The local `.env` file is not deployed by Git. After updating Netlify variables,
+redeploy for the server functions to receive the changes. Use the same signing
+secret across production instances; changing it invalidates outstanding links
+and trusted-client sessions. Magic links expire after 15 minutes.
+
+If sending fails, check the admin's inline error and Netlify function logs for
+`Unable to send trusted client magic link`. Missing settings, SMTP authentication,
+connection failures, and sender/recipient rejection have separate admin messages.
+An email accepted by the SMTP provider still requires delivery checks in Brevo.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 ## Planning with OpenSpec

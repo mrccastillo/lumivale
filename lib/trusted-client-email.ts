@@ -9,6 +9,8 @@ type SendTrustedClientMagicLinkResult =
   | { mode: "email" }
   | { mode: "preview"; previewUrl: string };
 
+export class MagicLinkEmailError extends Error {}
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -97,7 +99,17 @@ function getMailConfig() {
   const from = process.env.SMTP_FROM;
 
   if (!host || !port || !user || !pass || !from) {
+    if (process.env.NODE_ENV === "production") {
+      const missing = Object.entries({ SMTP_HOST: host, SMTP_PORT: port, SMTP_USER: user, SMTP_PASS: pass, SMTP_FROM: from })
+        .filter(([, value]) => !value)
+        .map(([name]) => name);
+      throw new MagicLinkEmailError(`Email is not configured on this server. Set ${missing.join(", ")} in the hosting environment and redeploy.`);
+    }
     return null;
+  }
+
+  if (!Number.isInteger(Number(port)) || Number(port) < 1 || Number(port) > 65535) {
+    throw new MagicLinkEmailError("SMTP_PORT must be a valid port number. Update the hosting environment and redeploy.");
   }
 
   return {
@@ -116,10 +128,6 @@ export async function sendTrustedClientMagicLink({
   const config = getMailConfig();
 
   if (!config) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("SMTP configuration is required in production.");
-    }
-
     return {
       mode: "preview",
       previewUrl: magicLink,
@@ -131,17 +139,36 @@ export async function sendTrustedClientMagicLink({
     port: config.port,
     secure: config.secure,
     auth: config.auth,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
   });
   const template = buildTrustedClientMagicLinkEmail({ magicLink });
 
-  await transporter.sendMail({
-    from: config.from,
-    replyTo: "admin@lumivale.net",
-    to: email,
-    subject: "Your Lumivale pricing access link",
-    html: template.html,
-    text: template.text,
-  });
+  try {
+    await transporter.sendMail({
+      from: config.from,
+      replyTo: "admin@lumivale.net",
+      to: email,
+      subject: "Your Lumivale pricing access link",
+      html: template.html,
+      text: template.text,
+    });
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    if (code === "EAUTH") {
+      throw new MagicLinkEmailError("The email provider rejected the SMTP login. Check SMTP_USER and SMTP_PASS in the hosting environment and redeploy.", { cause: error });
+    }
+    if (["ETIMEDOUT", "ECONNECTION", "ESOCKET", "EDNS"].includes(String(code))) {
+      throw new MagicLinkEmailError("The server could not connect to the email provider. Check SMTP_HOST, SMTP_PORT, and SMTP_SECURE, then retry.", { cause: error });
+    }
+    if (code === "EENVELOPE") {
+      throw new MagicLinkEmailError("The email provider rejected the sender or recipient. Check that SMTP_FROM is a verified sender and the client email is valid.", { cause: error });
+    }
+    throw error;
+  } finally {
+    transporter.close();
+  }
 
   return { mode: "email" };
 }
