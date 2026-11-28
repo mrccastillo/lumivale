@@ -1,11 +1,31 @@
 import styles from "@/components/public-service-detail.module.css";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { getDefaultServices, getPublishedServiceBySlugForSite, getPublishedServicesForSite } from "@/lib/services";
 
+const getService = cache(getPublishedServiceBySlugForSite);
+
 export async function generateStaticParams() {
   return getDefaultServices().map((service) => ({ slug: service.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const service = await getService(slug);
+
+  if (!service) notFound();
+
+  return {
+    title: `${service.title} | Lumivale`,
+    description: service.summary || service.description,
+  };
 }
 
 export default async function ServiceDetailPage({
@@ -14,7 +34,7 @@ export default async function ServiceDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [service, services] = await Promise.all([getPublishedServiceBySlugForSite(slug), getPublishedServicesForSite()]);
+  const [service, services] = await Promise.all([getService(slug), getPublishedServicesForSite()]);
 
   if (!service) {
     notFound();
@@ -34,6 +54,26 @@ export default async function ServiceDetailPage({
           </div>
         </div>
       </section>
+      {service.slug === "ugc-content-creation" && (
+        <section aria-labelledby="ugc-deliverables-title" className={styles.section}>
+          <div className={`${styles.wrap} ${styles.faqLayout}`}>
+            <h2 id="ugc-deliverables-title">What you get with UGC content creation</h2>
+            <div className={styles.empty}>
+              <p>
+                Lumivale helps early-stage teams show how their product fits into real life through short-form video.
+                We publish 30 to 60 videos a month on TikTok and YouTube Shorts using accounts set up for your brand.
+              </p>
+              <p>
+                For Eztrackr, we built a new account around one creator documenting her job search and used comment
+                replies to share the sign-up link. The campaign brought in more than 1,000 sign-ups.
+              </p>
+              <Link href="/case-studies/1-000-sign-ups" className={styles.textLink}>
+                Read the Eztrackr case study <span aria-hidden="true">&#8599;</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
       <section aria-labelledby="service-faqs-title" className={styles.section}>
         <div className={`${styles.wrap} ${styles.faqLayout}`}>
           <div><p className={styles.eyebrow}>A little more clarity</p><h2 id="service-faqs-title">Your questions,<br />answered.</h2><p className={styles.muted}>More about how {service.title.toLowerCase()} works.</p></div>
