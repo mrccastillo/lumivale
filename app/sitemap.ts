@@ -1,10 +1,21 @@
 import type { MetadataRoute } from "next";
+import { getPublishedCaseStudiesForSite } from "@/lib/case-studies";
+import { getPublishedServicesForSite } from "@/lib/services";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    { url: "https://lumivale.net/" },
-    { url: "https://lumivale.net/services/ugc-content-creation" },
-    { url: "https://lumivale.net/case-studies/1-000-sign-ups" },
-    { url: "https://lumivale.net/about" },
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [services, caseStudies] = await Promise.all([
+    getPublishedServicesForSite(),
+    getPublishedCaseStudiesForSite(),
+  ]);
+
+  const paths = [
+    "/",
+    "/about",
+    ...services.map(({ slug }) => `/services/${slug}`),
+    ...caseStudies.map(({ slug }) => `/case-studies/${slug}`),
   ];
+
+  return paths.map((path) => ({ url: `https://lumivale.net${path}` }));
 }

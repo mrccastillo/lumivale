@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HomepageReels } from "@/components/homepage-reels";
 import { getPublishedReelsForSite } from "@/lib/reels";
@@ -22,6 +23,12 @@ import { getMongoDb } from "@/lib/mongodb";
 import { getPublishedServicesForSite } from "@/lib/services";
 import { getSiteContentForSite } from "@/lib/site-content";
 import { getPublishedTestimonials, type Testimonial } from "@/lib/testimonials";
+
+export const metadata: Metadata = {
+  title: "Lumivale | Growth Marketing for Early-Stage Startups",
+  description:
+    "Lumivale helps early-stage startups find the channels that bring their first customers through creator campaigns, short-form video, and B2B outreach.",
+};
 
 type HomepageTextTestimonialData = Pick<
   Testimonial,

@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteContentForSite } from "@/lib/site-content";
 import styles from "./about.module.css";
+
+export const metadata: Metadata = {
+  title: "About Lumivale | Growth Marketing for Startups",
+  description:
+    "Meet the team behind Lumivale and learn how we combine strategy, creative work, and outreach to help early-stage startups find their next growth channel.",
+};
 
 export default async function AboutPage() {
   const content = await getSiteContentForSite();
