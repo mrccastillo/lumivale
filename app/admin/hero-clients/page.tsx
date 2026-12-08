@@ -42,6 +42,11 @@ export default async function AdminHeroClientsPage({
           Hero client removed.
         </p>
       ) : null}
+      {status === "order-saved" ? (
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          Sort order saved.
+        </p>
+      ) : null}
       {error ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {error}
@@ -85,6 +90,9 @@ export default async function AdminHeroClientsPage({
               <h2 className="mt-3 text-xl font-semibold text-[var(--lumivale-ink)]">
                 Hero Client List
               </h2>
+              <p className="mt-1 text-sm text-[var(--lumivale-muted)]">
+                Lower sort order numbers appear first in the homepage marquee.
+              </p>
             </div>
             <p className="text-sm text-[var(--lumivale-muted)]">
               {clients.length} total
@@ -133,14 +141,35 @@ function HeroClientCard({ client }: { client: HeroClient }) {
             </p>
           </div>
         </div>
-        <form action={`/api/admin/hero-clients/${client.id}`} method="post">
-          <button
-            type="submit"
-            className="rounded-lg border border-[var(--lumivale-admin-border)] px-4 py-2 text-sm font-semibold text-[var(--lumivale-panel)] transition hover:border-[var(--lumivale-panel)]"
-          >
-            Remove
-          </button>
-        </form>
+        <div className="flex flex-wrap items-end gap-2 sm:shrink-0">
+          <form action={`/api/admin/hero-clients/${client.id}`} method="post" className="flex items-end gap-2">
+            <input type="hidden" name="action" value="save-order" />
+            <label className="flex flex-col gap-1 text-xs font-semibold text-[var(--lumivale-muted)]">
+              Sort order
+              <input
+                aria-label={`Sort order for ${client.clientName}`}
+                name="sortOrder"
+                type="number"
+                defaultValue={client.sortOrder}
+                required
+                className="min-h-9 w-20 rounded-lg border border-[var(--lumivale-admin-border)] bg-white px-2 text-sm text-[var(--lumivale-ink)] focus-visible:outline-[var(--lumivale-panel)]"
+              />
+            </label>
+            <button type="submit" className="min-h-9 rounded-lg bg-[var(--lumivale-panel)] px-3 text-sm font-semibold text-white transition hover:bg-[var(--lumivale-admin-panel-soft)]">
+              Save order
+            </button>
+          </form>
+          <form action={`/api/admin/hero-clients/${client.id}`} method="post">
+            <button
+              type="submit"
+              name="action"
+              value="remove"
+              className="min-h-9 rounded-lg border border-[var(--lumivale-admin-border)] px-3 text-sm font-semibold text-[var(--lumivale-panel)] transition hover:border-[var(--lumivale-panel)]"
+            >
+              Remove
+            </button>
+          </form>
+        </div>
       </div>
     </article>
   );

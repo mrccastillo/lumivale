@@ -88,6 +88,25 @@ describe("blog data and detail pages", () => {
     expect(container.querySelector("#launch-notes-2")).toHaveTextContent("Launch notes");
   });
 
+  test("renders an aligned image alongside an older Markdown image", async () => {
+    vi.mocked(getPublicBlogPostBySlug).mockResolvedValue({
+      ...publishedPost,
+      body: '![Aligned](https://example.com/aligned.png "lumivale-align:center")\n\n![Titled](https://example.com/titled.png "lumivale-align:right Image title")\n\n![Legacy](https://example.com/legacy.png "Existing title")',
+    });
+
+    render(await BlogDetailPage({ params: Promise.resolve({ slug: publishedPost.slug }) }));
+
+    const aligned = screen.getByRole("img", { name: "Aligned" });
+    expect(aligned).toHaveAttribute("data-blog-image-align", "center");
+    expect(aligned).not.toHaveAttribute("title");
+    const titled = screen.getByRole("img", { name: "Titled" });
+    expect(titled).toHaveAttribute("data-blog-image-align", "right");
+    expect(titled).toHaveAttribute("title", "Image title");
+    const legacy = screen.getByRole("img", { name: "Legacy" });
+    expect(legacy).not.toHaveAttribute("data-blog-image-align");
+    expect(legacy).toHaveAttribute("title", "Existing title");
+  });
+
   test("does not serve hardcoded placeholder slugs absent from the database", async () => {
     vi.mocked(getPublicBlogPostBySlug).mockResolvedValue(null);
     await expect(BlogDetailPage({ params: Promise.resolve({ slug: "comment-campaigns-warmer-inbound-attention" }) })).rejects.toThrow();

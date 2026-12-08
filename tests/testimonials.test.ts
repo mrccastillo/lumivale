@@ -48,6 +48,11 @@ describe("testimonial repository", () => {
       expect.objectContaining({ id: publishedText.id, sortOrder: 2 }),
     ]);
 
+    await updateTestimonial(db, text.id, { sortOrder: 0 });
+    for (const list of [getAdminTestimonials, getPublishedTestimonials]) {
+      expect((await list(db)).map(({ id }) => id)).toEqual([text.id, video.id]);
+    }
+
     expect(publishedText.imageUrl).toBe("https://example.com/logo.png");
     const replaced = await updateTestimonial(db, text.id, { imageUrl: "https://example.com/new.png" });
     expect(replaced.imageUrl).toBe("https://example.com/new.png");

@@ -3,6 +3,7 @@
 import { type ChangeEvent, useEffect, useMemo, useState } from "react";
 
 import { BlogRichTextEditor } from "@/app/admin/blogs/blog-rich-text-editor";
+import { parseBlogImageMarkdownTitle } from "@/lib/blog-image-alignment";
 import type { BlogPost } from "@/lib/blogs";
 
 type BlogFormState = {
@@ -200,7 +201,7 @@ export function BlogForm({
             }
           />
           <p className="mt-3 text-xs leading-6 text-[var(--lumivale-muted)]">
-            Use the editor toolbar to format the article, upload inline images, or switch to HTML mode for direct markup editing.
+            Use the editor toolbar to format the article, upload inline images, or switch to HTML mode for direct markup editing. Select an image to align it left, center, or right.
           </p>
         </section>
 
@@ -551,15 +552,19 @@ function markdownToPreviewHtml(markdown: string) {
           return state;
         }
 
-        const image = trimmed.match(/^!\[(.*?)]\((.*?)\)$/);
+        const image = trimmed.match(/^!\[(.*?)]\((.*?)(?: "((?:\\.|[^"\\])*)")?\)$/);
         if (image) {
           if (state.list) {
             state.html.push(`</${state.list}>`);
             state.list = null;
           }
-          state.html.push(
-            `<figure><img src="${escapeHtml(image[2])}" alt="${escapeHtml(image[1])}" /></figure>`,
-          );
+          const [, alt, src, markdownTitle] = image;
+          const { alignment, title } = parseBlogImageMarkdownTitle(markdownTitle?.replace(/\\([\\"])/g, "$1"));
+          const alignmentAttribute = alignment ? ` data-blog-image-align="${alignment}"` : "";
+          const titleAttribute = title === undefined ? "" : ` title="${escapeHtml(title)}"`;
+          const imageSrc = escapeHtml(src.replace(/\\([\\()])/g, "$1"));
+          const imageAlt = escapeHtml(alt.replace(/\\([\\[\]])/g, "$1"));
+          state.html.push(`<figure><img src="${imageSrc}" alt="${imageAlt}"${alignmentAttribute}${titleAttribute} /></figure>`);
           return state;
         }
 

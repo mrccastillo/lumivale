@@ -126,6 +126,7 @@ vi.mock("@/lib/hero-clients", () => ({
       id: "hero-client-1",
       clientName: "Northstar",
       logoUrl: "https://example.com/northstar.svg",
+      sortOrder: 0,
       createdAt: new Date("2026-05-06T08:00:00.000Z"),
       updatedAt: new Date("2026-05-06T08:00:00.000Z"),
     },
@@ -245,5 +246,6 @@ describe("admin pages", () => {
       "image/png,image/jpeg,image/webp,image/gif",
     );
     expect(screen.getByRole("button", { name: "Add hero client" })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Sort order for Northstar" })).toHaveValue(0);
   });
 });

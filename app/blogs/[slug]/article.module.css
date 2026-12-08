@@ -39,6 +39,7 @@
 .body a { color: #087a50; text-decoration: underline; text-underline-offset: 4px; }
 .body blockquote { border-left: 3px solid var(--lumivale-accent); margin-block: 32px; padding: 4px 0 4px 24px; font-size: 21px; color: var(--lumivale-ink); }
 .body img { max-width: 100%; height: auto; border-radius: 4px; margin-block: 28px; }
+.body img[data-blog-image-align] { max-width: 85%; }
 .body pre { overflow-x: auto; background: var(--background); padding: 20px; font-size: var(--text-small); border-radius: 4px; }
 .body code { background: var(--background); font-size: .9em; padding: 2px 4px; }
 .body pre code { padding: 0; }

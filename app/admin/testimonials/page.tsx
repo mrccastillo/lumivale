@@ -116,6 +116,9 @@ export default async function AdminTestimonialsPage({
               Search by person, company, or quote, then narrow the library by
               publication status and testimonial type.
             </p>
+            <p className="mt-1 text-sm text-[var(--lumivale-admin-muted)]">
+              Edit a testimonial to change its sort order. Lower numbers appear first within each type on the homepage.
+            </p>
           </div>
           <div className="rounded-lg border border-[var(--lumivale-admin-border)] bg-[var(--lumivale-admin-surface)] px-5 py-4 text-sm">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--lumivale-admin-muted)]">

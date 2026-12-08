@@ -40,13 +40,14 @@ describe("admin blog editor", () => {
     expect(screen.getByRole("button", { name: "Code block" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Image" }).querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Align image right" })).toBeDisabled();
     expect(screen.getByLabelText("Insert image between sections")).toHaveAttribute(
       "accept",
       "image/png,image/jpeg,image/webp,image/gif",
     );
     expect(
       screen.getByText(
-        "Use the editor toolbar to format the article, upload inline images, or switch to HTML mode for direct markup editing.",
+        /Select an image to align it left, center, or right\./,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Rich Editor")).toBeInTheDocument();
@@ -91,6 +92,20 @@ describe("admin blog editor", () => {
     });
   });
 
+  test("keeps an aligned image from a list when converting HTML to Markdown", () => {
+    const { container } = render(<BlogForm />);
+    fireEvent.click(screen.getByRole("button", { name: "HTML" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "HTML editor" }), {
+      target: {
+        value: '<ul><li>Checklist item<img src="/diagram.png" alt="Diagram" data-blog-image-align="right"></li></ul>',
+      },
+    });
+
+    expect(container.querySelector('textarea[name="body"]')).toHaveValue(
+      '- Checklist item\n\n![Diagram](/diagram.png "lumivale-align:right")',
+    );
+  });
+
   test("shows formatted blog content in the visual editor by default", () => {
     render(<BlogForm post={existingPost} />);
 
@@ -98,6 +113,39 @@ describe("admin blog editor", () => {
 
     expect(visualEditor).toHaveTextContent("Existing section");
     expect(visualEditor.querySelector("h2")).not.toBeNull();
+  });
+
+  test("aligns only the selected image and keeps its position when reopening the post", () => {
+    const post = {
+      ...existingPost,
+      body: 'Intro.\n\n![Roadmap \\[2026\\]](https://example.com/roadmap\\(draft\\).png "Draft roadmap")\n\n![Chart](https://example.com/chart.png "Quarter \\"one\\"")',
+    };
+    const { container, unmount } = render(<BlogForm post={post} />);
+    const visualEditor = screen.getByRole("textbox", { name: "Visual blog editor" });
+    fireEvent.click(within(visualEditor).getByRole("img", { name: "Roadmap [2026]" }));
+
+    for (const [name, alignment] of [["Center image", "center"], ["Align image left", "left"], ["Align image right", "right"]]) {
+      const button = screen.getByRole("button", { name });
+      fireEvent.click(button);
+      expect(button).toHaveAttribute("aria-pressed", "true");
+      expect(within(visualEditor).getByRole("img", { name: "Roadmap [2026]" })).toHaveAttribute("data-blog-image-align", alignment);
+    }
+
+    const body = container.querySelector<HTMLTextAreaElement>('textarea[name="body"]')!.value;
+    expect(body).toContain('roadmap\\(draft\\).png "lumivale-align:right Draft roadmap"');
+    expect(body).toContain('![Chart](https://example.com/chart.png "Quarter \\"one\\"")');
+    unmount();
+
+    render(<BlogForm post={{ ...post, body }} />);
+    for (const surface of [screen.getByRole("textbox", { name: "Visual blog editor" }), screen.getByRole("region", { name: "Blog preview" })]) {
+      const image = within(surface).getByRole("img", { name: "Roadmap [2026]" });
+      expect(image).toHaveAttribute("data-blog-image-align", "right");
+      expect(image).toHaveAttribute("src", "https://example.com/roadmap(draft).png");
+      expect(image).toHaveAttribute("title", "Draft roadmap");
+      const chart = within(surface).getByRole("img", { name: "Chart" });
+      expect(chart).not.toHaveAttribute("data-blog-image-align");
+      expect(chart).toHaveAttribute("title", 'Quarter "one"');
+    }
   });
 
   test("heading buttons create matching blocks in an empty visual editor", () => {

@@ -57,6 +57,7 @@ type TestimonialDb = {
 };
 
 const COLLECTION = "testimonials";
+const DISPLAY_ORDER = { sortOrder: 1, createdAt: -1, _id: 1 } as const;
 
 export const TESTIMONIAL_VIDEO_MAX_BYTES = 100 * 1024 * 1024;
 export const TESTIMONIAL_VIDEO_TYPES = new Set([
@@ -146,7 +147,7 @@ export function parseTestimonialFormData(formData: FormData): TestimonialInput {
 }
 
 export async function getAdminTestimonials(db: TestimonialDb) {
-  const testimonials = await collection(db).find({}).sort({ createdAt: -1 }).toArray();
+  const testimonials = await collection(db).find({}).sort(DISPLAY_ORDER).toArray();
 
   return testimonials.map(toTestimonial);
 }
@@ -154,7 +155,7 @@ export async function getAdminTestimonials(db: TestimonialDb) {
 export async function getPublishedTestimonials(db: TestimonialDb) {
   const testimonials = await collection(db)
     .find({ status: "published" })
-    .sort({ sortOrder: 1, createdAt: -1 })
+    .sort(DISPLAY_ORDER)
     .toArray();
 
   return testimonials.map(toTestimonial);

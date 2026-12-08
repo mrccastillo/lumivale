@@ -1,13 +1,17 @@
 "use client";
 
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
+import { NodeSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import { type ChangeEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import {
   MdCode,
+  MdFormatAlignCenter,
+  MdFormatAlignLeft,
+  MdFormatAlignRight,
   MdFormatBold,
   MdFormatItalic,
   MdFormatListBulleted,
@@ -22,7 +26,27 @@ import {
   MdUndo,
 } from "react-icons/md";
 
+import { BLOG_IMAGE_ALIGNMENTS, getBlogImageAlignment, getBlogImageMarkdownTitle } from "@/lib/blog-image-alignment";
+
 const IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/gif";
+const IMAGE_ALIGNMENT_ICONS = {
+  left: MdFormatAlignLeft,
+  center: MdFormatAlignCenter,
+  right: MdFormatAlignRight,
+};
+
+const BlogImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      alignment: {
+        default: null,
+        parseHTML: (element) => getBlogImageAlignment(element.getAttribute("data-blog-image-align")) ?? null,
+        renderHTML: ({ alignment }) => alignment ? { "data-blog-image-align": alignment } : {},
+      },
+    };
+  },
+});
 
 type BlogRichTextEditorProps = {
   htmlValue?: string;
@@ -59,7 +83,7 @@ export function BlogRichTextEditor({
         underline: false,
       }),
       Underline,
-      Image.configure({
+      BlogImage.configure({
         HTMLAttributes: {
           class: "rounded-lg border border-[var(--lumivale-line)]",
         },
@@ -73,6 +97,22 @@ export function BlogRichTextEditor({
     ],
     content: htmlValue || "<p></p>",
     editorProps: {
+      handleDOMEvents: {
+        click: (view, event) => {
+          if (!(event.target instanceof HTMLImageElement)) {
+            return false;
+          }
+
+          const position = view.posAtDOM(event.target, 0);
+          if (view.state.doc.nodeAt(position)?.type.name !== "image") {
+            return false;
+          }
+
+          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, position)));
+          view.focus();
+          return true;
+        },
+      },
       attributes: {
         "aria-label": "Visual blog editor",
         class:
@@ -139,11 +179,14 @@ export function BlogRichTextEditor({
         window.prompt("Image alt text", file.name.replace(/\.[^.]+$/, ""))?.trim() ||
         "Blog image";
 
-      editor
-        .chain()
-        .focus()
-        .setImage({ alt, src: data.imageUrl })
-        .run();
+      const attrs = { alt, src: data.imageUrl };
+      const { $to } = editor.state.selection;
+      const insert = editor.chain().focus();
+      if ($to.depth > 1) {
+        insert.insertContentAt($to.after(1), { type: "image", attrs }).run();
+      } else {
+        insert.setImage(attrs).run();
+      }
     } catch {
       setUploadError("Image upload failed. Try another JPG, PNG, WebP, or GIF.");
     } finally {
@@ -209,6 +252,17 @@ function MenuBar({
   isUploadingImage,
   onToggleHtmlMode,
 }: MenuBarProps) {
+  const selectedImage = useEditorState({
+    editor,
+    selector: ({ editor }) => {
+      const selection = editor?.state.selection;
+      if (selection instanceof NodeSelection && selection.node.type.name === "image") {
+        return { position: selection.from, alignment: getBlogImageAlignment(selection.node.attrs.alignment) };
+      }
+      return null;
+    },
+  });
+
   if (!editor) {
     return (
       <div className="flex min-h-12 items-center border-b border-[var(--lumivale-line)] bg-[#f8fafc] px-3 text-sm text-[var(--lumivale-muted)]">
@@ -325,6 +379,26 @@ function MenuBar({
           >
             {isUploadingImage ? "..." : <MdImage size={18} />}
           </ToolbarButton>
+          <div role="group" aria-label="Image alignment" className="flex gap-1">
+            {BLOG_IMAGE_ALIGNMENTS.map((alignment) => {
+              const Icon = IMAGE_ALIGNMENT_ICONS[alignment];
+              return (
+                <ToolbarButton
+                  key={alignment}
+                  active={selectedImage?.alignment === alignment}
+                  disabled={!selectedImage}
+                  label={alignment === "center" ? "Center image" : `Align image ${alignment}`}
+                  onClick={() => {
+                    if (!selectedImage) return;
+                    editor.chain().focus().updateAttributes("image", { alignment })
+                      .setNodeSelection(selectedImage.position).run();
+                  }}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                </ToolbarButton>
+              );
+            })}
+          </div>
           <Divider />
           <ToolbarButton
             active={editor.isActive("blockquote")}
@@ -367,13 +441,15 @@ function MenuBar({
 }
 
 function ToolbarButton({
-  active = false,
+  active,
   children,
+  disabled,
   label,
   onClick,
 }: {
   active?: boolean;
   children: ReactNode;
+  disabled?: boolean;
   label: string;
   onClick: () => void;
 }) {
@@ -381,11 +457,14 @@ function ToolbarButton({
     <button
       type="button"
       aria-label={label}
+      aria-pressed={active}
+      disabled={disabled}
+      title={label}
       onClick={onClick}
-      className={`flex min-h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-[11px] font-bold transition ${
+      className={`flex min-h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-[11px] font-bold transition focus-visible:outline-[var(--lumivale-panel)] disabled:opacity-40 ${
         active
           ? "bg-[var(--lumivale-accent)] text-[var(--lumivale-deep)]"
-          : "text-[var(--lumivale-muted)] hover:bg-[#eef4f8] hover:text-[var(--lumivale-ink)]"
+          : "text-[var(--lumivale-muted)] enabled:hover:bg-[#eef4f8] enabled:hover:text-[var(--lumivale-ink)]"
       }`}
     >
       {children}
@@ -407,7 +486,15 @@ function htmlToMarkdown(html: string) {
   container.innerHTML = normalizeEditorHtml(html);
 
   return Array.from(container.childNodes)
-    .map(nodeToMarkdown)
+    .flatMap((node) => {
+      const markdown = nodeToMarkdown(node);
+      if (!(node instanceof HTMLElement) || node.matches("img, figure")) {
+        return [markdown];
+      }
+
+      // Keep nested images from pasted HTML or drag-and-drop as standalone Markdown blocks.
+      return [markdown, ...Array.from(node.querySelectorAll("img"), imageToMarkdown)];
+    })
     .filter(Boolean)
     .join("\n\n")
     .trim();
@@ -446,10 +533,10 @@ function nodeToMarkdown(node: ChildNode): string {
         .join("\n");
     case "figure": {
       const image = node.querySelector("img");
-      return image ? `![${image.alt}](${image.getAttribute("src") ?? ""})` : "";
+      return image ? imageToMarkdown(image) : "";
     }
     case "img":
-      return `![${node.getAttribute("alt") ?? ""}](${node.getAttribute("src") ?? ""})`;
+      return imageToMarkdown(node);
     case "pre":
       return `\`\`\`\n${node.textContent?.trim() ?? ""}\n\`\`\``;
     case "p":
@@ -457,6 +544,15 @@ function nodeToMarkdown(node: ChildNode): string {
     default:
       return text;
   }
+}
+
+function imageToMarkdown(image: HTMLElement) {
+  const alt = (image.getAttribute("alt") ?? "").replace(/[\\[\]]/g, "\\$&").replace(/\s+/g, " ");
+  const src = (image.getAttribute("src") ?? "").replace(/[\\()]/g, "\\$&").replace(/\s/g, encodeURIComponent);
+  const title = getBlogImageMarkdownTitle(image.getAttribute("data-blog-image-align"), image.getAttribute("title"))
+    ?.replace(/[\\"]/g, "\\$&").replace(/\s+/g, " ");
+
+  return `![${alt}](${src}${title ? ` "${title}"` : ""})`;
 }
 
 function inlineMarkdown(node: ChildNode): string {

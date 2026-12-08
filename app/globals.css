@@ -325,6 +325,23 @@ button, input, select, textarea {
   max-width: 100%;
 }
 
+img[data-blog-image-align] {
+  display: block;
+  max-width: 85%;
+}
+
+img[data-blog-image-align="left"] {
+  margin-inline: 0 auto;
+}
+
+img[data-blog-image-align="center"] {
+  margin-inline: auto;
+}
+
+img[data-blog-image-align="right"] {
+  margin-inline: auto 0;
+}
+
 .lumivale-marquee-fade {
   -webkit-mask-image: linear-gradient(
     90deg,

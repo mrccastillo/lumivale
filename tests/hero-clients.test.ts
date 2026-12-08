@@ -4,6 +4,7 @@ import {
   createHeroClient,
   deleteHeroClient,
   getHeroClients,
+  updateHeroClientSortOrder,
 } from "@/lib/hero-clients";
 
 describe("hero clients repository", () => {
@@ -37,11 +38,21 @@ describe("hero clients repository", () => {
       }),
     ).rejects.toThrow("Client name and logo URL are required.");
   });
+
+  test("lists existing clients using their saved sort order and defaults older records to zero", async () => {
+    const db = createHeroClientsTestDb([{ _id: "legacy-client", clientName: "Legacy", logoUrl: "legacy.svg" }]);
+    const client = await createHeroClient(db, { clientName: "Northstar", logoUrl: "northstar.svg" });
+
+    await updateHeroClientSortOrder(db, client.id, 1);
+    expect((await getHeroClients(db)).map(({ sortOrder }) => sortOrder)).toEqual([0, 1]);
+
+    await updateHeroClientSortOrder(db, client.id, -1);
+    expect((await getHeroClients(db)).map(({ id }) => id)).toEqual([client.id, "legacy-client"]);
+    await expect(updateHeroClientSortOrder(db, client.id, 1.5)).rejects.toThrow("whole number");
+  });
 });
 
-function createHeroClientsTestDb() {
-  const documents: Record<string, unknown>[] = [];
-
+function createHeroClientsTestDb(documents: Record<string, unknown>[] = []) {
   return {
     collection() {
       return {
@@ -66,6 +77,12 @@ function createHeroClientsTestDb() {
               return [...found].reverse();
             },
           };
+        },
+        async updateOne(query: Record<string, unknown>, update: { $set: Record<string, unknown> }) {
+          const document = documents.find((entry) => entry._id === query._id);
+          if (!document) return { matchedCount: 0 };
+          Object.assign(document, update.$set);
+          return { matchedCount: 1 };
         },
         async deleteOne(query: Record<string, unknown>) {
           const index = documents.findIndex((document) =>

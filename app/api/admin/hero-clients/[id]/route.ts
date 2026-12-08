@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminAccess } from "@/lib/admin-auth";
-import { deleteHeroClient } from "@/lib/hero-clients";
+import { deleteHeroClient, updateHeroClientSortOrder } from "@/lib/hero-clients";
 import { getMongoDb } from "@/lib/mongodb";
 
 function redirectTo(path: string) {
@@ -12,12 +12,30 @@ function redirectTo(path: string) {
 }
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   await requireAdminAccess();
   const { id } = await params;
   const db = await getMongoDb();
+  const formData = request.body ? await request.formData() : null;
+  const action = formData?.get("action") ?? "remove";
+
+  if (action === "save-order") {
+    try {
+      const input = formData?.get("sortOrder");
+      const sortOrder = typeof input === "string" && input.trim() ? Number(input) : NaN;
+      await updateHeroClientSortOrder(db, id, sortOrder);
+      return redirectTo("/admin/hero-clients?status=order-saved");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not save sort order.";
+      return redirectTo(`/admin/hero-clients?${new URLSearchParams({ error: message })}`);
+    }
+  }
+
+  if (action !== "remove") {
+    return redirectTo("/admin/hero-clients?error=Unknown+hero+client+action.");
+  }
 
   try {
     await deleteHeroClient(db, id);

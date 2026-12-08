@@ -9,6 +9,7 @@ const requireAdminAccessMock = vi.hoisted(() =>
 const getMongoDbMock = vi.hoisted(() => vi.fn().mockResolvedValue("test-db"));
 const createHeroClientMock = vi.hoisted(() => vi.fn());
 const deleteHeroClientMock = vi.hoisted(() => vi.fn());
+const updateHeroClientSortOrderMock = vi.hoisted(() => vi.fn());
 const parseHeroClientFormDataMock = vi.hoisted(() => vi.fn());
 const uploadCoverImageMock = vi.hoisted(() => vi.fn());
 
@@ -23,6 +24,7 @@ vi.mock("@/lib/mongodb", () => ({
 vi.mock("@/lib/hero-clients", () => ({
   createHeroClient: createHeroClientMock,
   deleteHeroClient: deleteHeroClientMock,
+  updateHeroClientSortOrder: updateHeroClientSortOrderMock,
   parseHeroClientFormData: parseHeroClientFormDataMock,
 }));
 
@@ -45,6 +47,7 @@ afterEach(() => {
   getMongoDbMock.mockClear();
   createHeroClientMock.mockReset();
   deleteHeroClientMock.mockReset();
+  updateHeroClientSortOrderMock.mockReset();
   parseHeroClientFormDataMock.mockReset();
   uploadCoverImageMock.mockReset();
 });
@@ -92,6 +95,22 @@ describe("admin hero clients create route", () => {
 });
 
 describe("admin hero clients delete route", () => {
+  test("saves a submitted sort order for the selected client", async () => {
+    const { POST } = await import("@/app/api/admin/hero-clients/[id]/route");
+    const body = new FormData();
+    body.set("action", "save-order");
+    body.set("sortOrder", "-2");
+
+    const response = await POST(
+      new Request("http://localhost/api/admin/hero-clients/hero-client-1", { method: "POST", body }),
+      { params: Promise.resolve({ id: "hero-client-1" }) },
+    );
+
+    expect(response.headers.get("location")).toBe("/admin/hero-clients?status=order-saved");
+    expect(updateHeroClientSortOrderMock).toHaveBeenCalledWith("test-db", "hero-client-1", -2);
+    expect(deleteHeroClientMock).not.toHaveBeenCalled();
+  });
+
   test("redirects back to the hero clients page after remove", async () => {
     const { POST } = await import("@/app/api/admin/hero-clients/[id]/route");
 

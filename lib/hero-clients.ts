@@ -4,6 +4,7 @@ export type HeroClient = {
   id: string;
   clientName: string;
   logoUrl: string;
+  sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -13,8 +14,9 @@ export type HeroClientInput = {
   logoUrl: string;
 };
 
-type HeroClientDocument = Omit<HeroClient, "id"> & {
+type HeroClientDocument = Omit<HeroClient, "id" | "sortOrder"> & {
   _id: ObjectId | string;
+  sortOrder?: number;
 };
 
 type HeroClientsDb = {
@@ -42,6 +44,10 @@ function collection(db: HeroClientsDb) {
       };
     };
     insertOne(document: HeroClientDocument): Promise<{ insertedId: unknown }>;
+    updateOne(
+      query: Filter<HeroClientDocument>,
+      update: { $set: Pick<HeroClient, "sortOrder" | "updatedAt"> },
+    ): Promise<{ matchedCount: number }>;
   };
 }
 
@@ -51,6 +57,7 @@ function toHeroClient(document: HeroClientDocument): HeroClient {
     createdAt: document.createdAt,
     id: String(document._id),
     logoUrl: document.logoUrl,
+    sortOrder: document.sortOrder ?? 0,
     updatedAt: document.updatedAt,
   };
 }
@@ -82,9 +89,9 @@ export function parseHeroClientFormData(formData: FormData): HeroClientInput {
 }
 
 export async function getHeroClients(db: HeroClientsDb) {
-  const clients = await collection(db).find({}).sort({ createdAt: -1 }).toArray();
+  const clients = await collection(db).find({}).sort({ createdAt: -1, _id: 1 }).toArray();
 
-  return clients.map(toHeroClient);
+  return clients.map(toHeroClient).sort((left, right) => left.sortOrder - right.sortOrder);
 }
 
 export async function createHeroClient(db: HeroClientsDb, input: HeroClientInput) {
@@ -96,6 +103,7 @@ export async function createHeroClient(db: HeroClientsDb, input: HeroClientInput
   const result = await collection(db).insertOne({
     _id: new ObjectId(),
     ...normalized,
+    sortOrder: 0,
     createdAt: now,
     updatedAt: now,
   });
@@ -104,8 +112,24 @@ export async function createHeroClient(db: HeroClientsDb, input: HeroClientInput
     ...normalized,
     createdAt: now,
     id: String(result.insertedId),
+    sortOrder: 0,
     updatedAt: now,
   };
+}
+
+export async function updateHeroClientSortOrder(db: HeroClientsDb, id: string, sortOrder: number) {
+  if (!Number.isSafeInteger(sortOrder)) {
+    throw new Error("Sort order must be a whole number.");
+  }
+
+  const result = await collection(db).updateOne(
+    idFilter(id),
+    { $set: { sortOrder, updatedAt: new Date() } },
+  );
+
+  if (result.matchedCount !== 1) {
+    throw new Error("Hero client not found.");
+  }
 }
 
 export async function deleteHeroClient(db: HeroClientsDb, id: string) {

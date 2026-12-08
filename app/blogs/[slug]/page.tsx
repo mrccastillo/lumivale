@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { parseBlogImageMarkdownTitle } from "@/lib/blog-image-alignment";
 import { getPublicBlogPostBySlug, getPublicBlogPosts, type BlogPost } from "@/lib/blogs";
 import { getMongoDb } from "@/lib/mongodb";
 
@@ -137,6 +138,11 @@ export default async function BlogDetailPage({
             h2: ({ children }) => <h2 id={getHeadingId(String(children).trim(), 2, tableOfContents, usedHeadingIndexes)}>{children}</h2>,
             h3: ({ children }) => <h3 id={getHeadingId(String(children).trim(), 3, tableOfContents, usedHeadingIndexes)}>{children}</h3>,
             table: ({ children }) => <div className={styles.tableWrap}><table>{children}</table></div>,
+            img: ({ src, title: markdownTitle, alt }) => {
+              const { alignment, title } = parseBlogImageMarkdownTitle(markdownTitle);
+              // eslint-disable-next-line @next/next/no-img-element
+              return <img src={src} alt={alt ?? ""} title={title} data-blog-image-align={alignment} />;
+            },
           }}>{post.body}</ReactMarkdown>
           <div className={styles.articleEnd}><span>Lumivale / Perspectives</span><Link href="/blogs">Back to all articles <span aria-hidden="true">&#8599;</span></Link></div>
         </section>
