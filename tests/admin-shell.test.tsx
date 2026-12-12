@@ -81,7 +81,7 @@ describe("admin shell", () => {
       "href",
       "/admin/case-studies",
     );
-    expect(screen.getByRole("link", { name: "Hero Clients" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Clients" })).toHaveAttribute(
       "href",
       "/admin/hero-clients",
     );

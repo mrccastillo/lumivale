@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { LuEye, LuEyeOff, LuPencil, LuTrash2 } from "react-icons/lu";
 import type { Reel } from "@/lib/reels";
 import styles from "./reels.module.css";
 
@@ -36,7 +37,6 @@ export function ReelForm({ reel }: { reel?: Reel }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.thumbnail} src={reel.thumbnailUrl} alt="Current reel thumbnail" /></div>}
       {(["views", "likes", "comments"] as const).map(key => <label key={key}>{key[0].toUpperCase() + key.slice(1)}<input name={key} maxLength={30} defaultValue={reel?.[key]} placeholder="Optional, e.g. 1.2M" /></label>)}
-      <label>Display order<input name="sortOrder" type="number" min={-100000} max={100000} step={1} defaultValue={reel?.sortOrder ?? 0} required /><span>Lower numbers appear first.</span></label>
       <label>Visibility<select name="status" defaultValue={reel?.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option></select></label>
     </fieldset>
     <div className={styles.actions}><button disabled={busy} type="submit">{busy ? "Saving..." : "Save reel"}</button><Link href="/admin/reels">Cancel</Link></div>
@@ -51,5 +51,20 @@ export function ReelActions({ reel }: { reel: Reel }) {
     catch (error) { setError(error instanceof Error ? error.message : "Could not update the reel."); }
     finally { setBusy(false); }
   }
-  return <div><div className={styles.actions}><Link href={`/admin/reels?edit=${reel.id}`}>Edit</Link><button disabled={busy} onClick={() => run(reel.status === "published" ? "draft" : "publish")}>{reel.status === "published" ? "Unpublish" : "Publish"}</button><button disabled={busy} className={styles.delete} onClick={() => run("delete")}>Delete</button></div>{error && <p role="alert" className={styles.error}>{error}</p>}</div>;
+  const published = reel.status === "published";
+  return (
+    <>
+      <Link href={`/admin/reels?edit=${reel.id}`} className={styles.reelAction}>
+        <LuPencil size={15} aria-hidden /> Edit
+      </Link>
+      <button type="button" disabled={busy} className={styles.reelAction} onClick={() => run(published ? "draft" : "publish")}>
+        {published ? <LuEyeOff size={15} aria-hidden /> : <LuEye size={15} aria-hidden />}
+        {published ? "Unpublish" : "Publish"}
+      </button>
+      <button type="button" disabled={busy} className={`${styles.reelAction} ${styles.delete}`} onClick={() => run("delete")}>
+        <LuTrash2 size={15} aria-hidden /> Delete
+      </button>
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+    </>
+  );
 }

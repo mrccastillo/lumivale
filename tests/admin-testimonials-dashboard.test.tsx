@@ -52,10 +52,7 @@ describe("admin testimonials dashboard", () => {
       screen.getByRole("heading", { name: "Testimonials", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.getByText("Content Management")).toBeInTheDocument();
-    expect(screen.getByText("Matching testimonials")).toBeInTheDocument();
-    expect(screen.getByText("Published on page")).toBeInTheDocument();
-    expect(screen.getByText("Drafts on page")).toBeInTheDocument();
-    expect(screen.getByText("Current mode")).toBeInTheDocument();
+    expect(screen.queryByText("Matching testimonials")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New testimonial" })).toHaveAttribute(
       "href",
       "/admin/testimonials?mode=create",

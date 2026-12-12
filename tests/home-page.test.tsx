@@ -107,6 +107,21 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("home page", () => {
+  test("omits the marquee when all managed client logos are hidden", async () => {
+    vi.mocked(getHeroClients).mockResolvedValueOnce([{
+      id: "hidden-client",
+      clientName: "Private company",
+      logoUrl: "/private-logo.png",
+      showInHero: false,
+      sortOrder: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }]);
+
+    render(await Home());
+    expect(screen.queryByTestId("platform-row")).not.toBeInTheDocument();
+  });
+
   test("preserves every results slot and section description", async () => {
     const { container } = render(await Home());
     const results = container.querySelector("#proof")!;

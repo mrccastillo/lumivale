@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   if (rejected) return rejected;
   if (request.headers.get("content-type")?.includes("application/json")) {
     try {
-      const input = await readStoryRequest(request);
+      const { input } = await readStoryRequest(request);
       const study = await createCaseStudy(await getMongoDb(), input);
       refreshCaseStudies(study.slug);
       return NextResponse.json({ study: { ...study, _id: undefined } });

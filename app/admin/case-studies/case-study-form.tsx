@@ -193,7 +193,7 @@ export function CaseStudyForm({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(input),
+          body: JSON.stringify({ ...input, sortOrder: undefined }),
         },
       );
       const result = await response.json();
@@ -282,7 +282,7 @@ export function CaseStudyForm({
                 if it should be hidden.
               </p>
             )}
-            <div className="grid gap-5 sm:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2">
               {field("category", "Category")}
               <label className="block text-sm font-semibold">
                 Status
@@ -298,13 +298,6 @@ export function CaseStudyForm({
                   <option value="published">Published</option>
                 </select>
               </label>
-              <Field
-                label="Sort order"
-                name="sortOrder"
-                type="number"
-                value={String(content.sortOrder)}
-                onChange={(value) => update("sortOrder", Number(value))}
-              />
             </div>
             {field("headline", "Headline")}
             <Field

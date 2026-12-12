@@ -52,9 +52,9 @@ export function HeroClientMarquee({ clients }: HeroClientMarqueeProps) {
                   }
                   className="flex shrink-0 items-center gap-x-8 sm:gap-x-16"
                 >
-                  {clients.map((client) => (
+                  {clients.map((client, index) => (
                     <span
-                      key={`sequence-${copyIndex}-${repeatIndex}-${client.clientName}`}
+                      key={index}
                       data-testid="platform-item"
                       className="inline-flex min-h-10 min-w-[4.25rem] items-center justify-center whitespace-nowrap"
                     >

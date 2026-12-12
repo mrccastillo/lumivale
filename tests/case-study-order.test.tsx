@@ -3,10 +3,11 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Db } from "mongodb";
 import { reorderCaseStudies } from "@/lib/case-study-order";
 import { getAdminCaseStudies } from "@/lib/case-studies";
-import { CaseStudyOrder } from "@/app/admin/case-studies/case-study-order";
+import { ContentOrder } from "@/app/admin/content-order";
 vi.mock("@/lib/case-studies", () => ({ getAdminCaseStudies: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const studies = [{ slug: "a", title: "Alpha", status: "published" }, { slug: "b", title: "Beta", status: "draft" }];
+const cards = studies.map(({ slug, title }) => ({ id: slug, title, content: <article>{title}</article> }));
 const bulkWrite = vi.fn();
 const db = { collection: () => ({ bulkWrite }) } as unknown as Db;
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(getAdminCaseStudies).mockResolvedValue(studies as Awaited<ReturnType<typeof getAdminCaseStudies>>); });
@@ -26,11 +27,10 @@ test("stores consecutive positions without overwriting existing story content", 
   expect(writes[0].updateOne.update.$set).not.toHaveProperty("title");
   expect(writes[0].updateOne.update.$setOnInsert.title).toBe("Beta");
 });
-test("moves, resets, and saves the full list", async () => {
+test("moves, resets, and saves while preserving items outside the visible list", async () => {
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
   vi.stubGlobal("fetch", fetchMock);
-  render(<CaseStudyOrder studies={studies} />);
-  fireEvent.click(screen.getByText("Reorder case studies"));
+  render(<ContentOrder items={cards} allIds={["a", "off-page", "b"]} endpoint="/api/admin/case-studies/reorder" />);
   fireEvent.click(screen.getByRole("button", { name: "Move Beta up" }));
   expect(screen.getByRole("button", { name: "Move Beta up" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -38,7 +38,28 @@ test("moves, resets, and saves the full list", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Move Alpha down" }));
   fireEvent.click(screen.getByRole("button", { name: "Save order" }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ order: ["b", "a"] });
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ order: ["b", "off-page", "a"] });
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Order saved"));
   vi.unstubAllGlobals();
+});
+
+test("previews the drop position inline and moves the surrounding card before saving", () => {
+  render(<ContentOrder items={cards} endpoint="/api/admin/case-studies/reorder" />);
+  const [alpha, beta] = screen.getAllByRole("article").map(
+    (card) => card.closest<HTMLElement>("[data-order-id]")!,
+  );
+  vi.spyOn(alpha, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 50));
+  vi.spyOn(beta, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 50, 100, 50));
+  const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn() };
+  fireEvent.dragStart(screen.getByRole("button", { name: "Drag Beta" }), { dataTransfer });
+  const over = new MouseEvent("dragover", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 });
+  Object.defineProperty(over, "dataTransfer", { value: dataTransfer });
+  fireEvent(alpha, over);
+  expect(screen.getByText("Drop Beta here")).toBeInTheDocument();
+  expect(alpha.style.order).toBe("1");
+  expect(beta.style.order).toBe("0");
+  fireEvent.drop(alpha);
+  expect(screen.queryByText("Drop Beta here")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("article")[0]).toHaveTextContent("Beta");
+  expect(screen.getByRole("button", { name: "Save order" })).toBeEnabled();
 });

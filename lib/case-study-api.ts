@@ -33,10 +33,11 @@ export async function readStoryRequest(request: Request) {
     chunks.push(value);
   }
   const raw = Buffer.concat(chunks).toString("utf8");
-  return parseStoryInput(
-    JSON.parse(raw),
-    process.env.CLOUDINARY_CLOUD_NAME ?? "",
-  );
+  const body = JSON.parse(raw);
+  return {
+    input: parseStoryInput(body, process.env.CLOUDINARY_CLOUD_NAME ?? ""),
+    hasSortOrder: body != null && Object.hasOwn(body, "sortOrder"),
+  };
 }
 export function storyApiError(error: unknown) {
   const duplicate =

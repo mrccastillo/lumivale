@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import AdminLoginPage from "@/app/admin/login/page";
@@ -9,6 +9,12 @@ import AdminServicesPage from "@/app/admin/services/page";
 import AdminTestimonialsPage from "@/app/admin/testimonials/page";
 import AdminTrustedClientsPage from "@/app/admin/trusted-clients/page";
 import AdminUsersPage from "@/app/admin/users/page";
+
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ replace }),
+}));
 
 vi.mock("@/lib/admin-auth", () => ({
   hasAdminAccess: vi.fn().mockResolvedValue(false),
@@ -234,18 +240,39 @@ describe("admin pages", () => {
     expect(screen.getByRole("button", { name: "Add trusted client" })).toBeInTheDocument();
   });
 
-  test("renders the admin hero clients page and creation form", async () => {
+  test("renders the client directory and company form", async () => {
     render(await AdminHeroClientsPage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.getByRole("heading", { name: "Hero Clients", level: 1 })).toBeInTheDocument();
-    expect(screen.getByText("Homepage Content")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Clients", level: 1 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Northstar", level: 3 })).toBeInTheDocument();
-    expect(screen.getByLabelText("Client name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Company name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Contact name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Contact email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Contact phone")).toBeInTheDocument();
     expect(screen.getByLabelText("Client logo")).toHaveAttribute(
       "accept",
       "image/png,image/jpeg,image/webp,image/gif",
     );
-    expect(screen.getByRole("button", { name: "Add hero client" })).toBeInTheDocument();
-    expect(screen.getByRole("spinbutton", { name: "Sort order for Northstar" })).toHaveValue(0);
+    expect(screen.getByRole("button", { name: "Add client" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Show logo in homepage hero" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Hide from hero" })).toBeInTheDocument();
+  });
+
+  test("opens client edits and validation errors inside a dismissible modal", async () => {
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) { this.open = true; },
+      close(this: HTMLDialogElement) { this.open = false; },
+    });
+    render(await AdminHeroClientsPage({
+      searchParams: Promise.resolve({ edit: "hero-client-1", error: "Enter a valid contact email." }),
+    }));
+
+    const dialog = screen.getByRole("dialog", { name: "Edit client" });
+    expect(dialog).toHaveAttribute("open");
+    expect(within(dialog).getByLabelText("Company name")).toHaveValue("Northstar");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter a valid contact email.");
+    expect(within(dialog).getByRole("link", { name: "Cancel" })).toHaveAttribute("href", "/admin/hero-clients");
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(replace).toHaveBeenCalledWith("/admin/hero-clients", { scroll: false });
   });
 });

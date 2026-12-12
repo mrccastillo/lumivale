@@ -484,14 +484,17 @@ export async function updateCaseStudy(
 
   const existingDocument = await collection(db).findOne({ slug: current.slug });
   const now = new Date();
+  const { sortOrder, ...content } = next;
   const updated = await collection(db).findOneAndUpdate(
     { slug: current.slug },
     {
       $set: {
-        ...next,
+        ...content,
+        ...(updates.sortOrder !== undefined && { sortOrder }),
         createdAt: existingDocument?.createdAt ?? current.createdAt ?? now,
         updatedAt: now,
       },
+      ...(updates.sortOrder === undefined && { $setOnInsert: { sortOrder } }),
     },
     { returnDocument: "after", upsert: true },
   );

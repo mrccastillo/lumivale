@@ -869,15 +869,18 @@ export async function updateService(
 
   const existingDocument = await collection(db).findOne({ slug });
   const now = new Date();
+  const { sortOrder, ...content } = next;
   const updated = await collection(db).findOneAndUpdate(
     { slug },
     {
       $set: {
-        ...next,
+        ...content,
+        ...(updates.sortOrder !== undefined && { sortOrder }),
         createdAt: existingDocument?.createdAt ?? current.createdAt ?? now,
         slug,
         updatedAt: now,
       },
+      ...(updates.sortOrder === undefined && { $setOnInsert: { sortOrder } }),
     },
     { returnDocument: "after", upsert: true },
   );

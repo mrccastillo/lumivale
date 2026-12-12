@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ContentOrder } from "@/app/admin/content-order";
 
 import { TestimonialForm } from "@/app/admin/testimonials/testimonial-form";
 import { requireAdminAccess } from "@/lib/admin-auth";
@@ -31,18 +32,13 @@ export default async function AdminTestimonialsPage({
   const errorMessage = firstValue(params?.error).trim();
   const requestedPage = parsePage(firstValue(params?.page));
   const filteredTestimonials = filterTestimonials(testimonials, { query, status, type });
-  const totalPages = Math.max(1, Math.ceil(filteredTestimonials.length / PAGE_SIZE));
+  const showAll = params?.view === "all";
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(filteredTestimonials.length / PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
-  const pageTestimonials = filteredTestimonials.slice(
+  const pageTestimonials = showAll ? filteredTestimonials : filteredTestimonials.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
-  const publishedCount = pageTestimonials.filter(
-    (testimonial) => testimonial.status === "published",
-  ).length;
-  const draftCount = pageTestimonials.filter(
-    (testimonial) => testimonial.status === "draft",
-  ).length;
   const baseHref = buildTestimonialsHref({
     page: currentPage,
     query,
@@ -78,29 +74,6 @@ export default async function AdminTestimonialsPage({
             </Link>
           </div>
         </div>
-
-        <div className="grid gap-4 border-t border-white/10 bg-white/6 p-6 sm:grid-cols-2 sm:p-8 xl:grid-cols-4">
-          <MetricCard
-            label="Matching testimonials"
-            value={filteredTestimonials.length}
-            note="Total results for current filters"
-          />
-          <MetricCard
-            label="Published on page"
-            value={publishedCount}
-            note="Public-ready testimonials in view"
-          />
-          <MetricCard
-            label="Drafts on page"
-            value={draftCount}
-            note="Testimonials still being prepared"
-          />
-          <MetricCard
-            label="Current mode"
-            value={mode === "create" ? "Create" : "Library"}
-            note={mode === "create" ? "Modal editor is open" : "Browsing testimonials"}
-          />
-        </div>
       </section>
 
       <section className="rounded-lg border border-[var(--lumivale-admin-border)] bg-white p-5 shadow-[0_22px_70px_rgba(5,43,32,0.08)] sm:p-7">
@@ -115,9 +88,6 @@ export default async function AdminTestimonialsPage({
             <p className="mt-3 text-sm leading-7 text-[var(--lumivale-admin-muted)]">
               Search by person, company, or quote, then narrow the library by
               publication status and testimonial type.
-            </p>
-            <p className="mt-1 text-sm text-[var(--lumivale-admin-muted)]">
-              Edit a testimonial to change its sort order. Lower numbers appear first within each type on the homepage.
             </p>
           </div>
           <div className="rounded-lg border border-[var(--lumivale-admin-border)] bg-[var(--lumivale-admin-surface)] px-5 py-4 text-sm">
@@ -188,11 +158,24 @@ export default async function AdminTestimonialsPage({
           </div>
         </form>
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        <div className="mt-6">
           {pageTestimonials.length ? (
-            pageTestimonials.map((testimonial) => (
-              <TestimonialCard key={testimonial.id} testimonial={testimonial} />
-            ))
+            <ContentOrder
+              key={JSON.stringify(pageTestimonials.map(({ id }) => id).sort())}
+              className="grid gap-5 lg:grid-cols-2"
+              allIds={testimonials.map(({ id }) => id)}
+              items={pageTestimonials.map((testimonial) => ({
+                id: testimonial.id,
+                title: testimonial.personName,
+                content: <TestimonialCard testimonial={testimonial} />,
+              }))}
+              endpoint="/api/admin/reorder/testimonials"
+              viewLink={showAll
+                ? { href: "/admin/testimonials", label: "Paginated view" }
+                : totalPages > 1 || filteredTestimonials.length < testimonials.length
+                  ? { href: "/admin/testimonials?view=all", label: "Show all to reorder" }
+                  : undefined}
+            />
           ) : (
             <div className="rounded-lg border border-dashed border-[var(--lumivale-admin-border)] p-8 text-center lg:col-span-2">
               <p className="text-lg font-semibold text-[var(--lumivale-ink)]">
@@ -326,9 +309,6 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
           <span className="rounded-full bg-[#fff8ec] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#a96700]">
             {testimonial.status}
           </span>
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lumivale-admin-muted)]">
-            Sort {testimonial.sortOrder}
-          </span>
         </div>
 
         <h2 className="mt-4 text-xl font-semibold text-[var(--lumivale-ink)]">
@@ -381,26 +361,6 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
           </form>
         </div>
       </div>
-    </article>
-  );
-}
-
-function MetricCard({
-  label,
-  note,
-  value,
-}: {
-  label: string;
-  note: string;
-  value: number | string;
-}) {
-  return (
-    <article data-admin-metric className="rounded-lg border border-white/12 bg-white/6 p-5 backdrop-blur-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/68">
-        {label}
-      </p>
-      <p className="mt-3 text-3xl font-semibold text-white">{value}</p>
-      <p className="mt-2 text-xs text-white/68">{note}</p>
     </article>
   );
 }

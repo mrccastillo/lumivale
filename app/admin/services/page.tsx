@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ContentOrder } from "@/app/admin/content-order";
 
 import { ServiceForm } from "@/app/admin/services/service-form";
 import { requireAdminAccess } from "@/lib/admin-auth";
@@ -28,9 +29,10 @@ export default async function AdminServicesPage({
   const errorMessage = firstValue(params?.error).trim();
   const requestedPage = parsePage(firstValue(params?.page));
   const filteredServices = filterServices(services, { query, status });
-  const totalPages = Math.max(1, Math.ceil(filteredServices.length / PAGE_SIZE));
+  const showAll = params?.view === "all";
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(filteredServices.length / PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
-  const pageServices = filteredServices.slice(
+  const pageServices = showAll ? filteredServices : filteredServices.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
@@ -151,11 +153,24 @@ export default async function AdminServicesPage({
           </div>
         </form>
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        <div className="mt-6">
           {pageServices.length ? (
-            pageServices.map((service) => (
-              <ServiceCard key={service.slug} service={service} />
-            ))
+            <ContentOrder
+              key={JSON.stringify(pageServices.map(({ slug }) => slug).sort())}
+              className="grid gap-5 lg:grid-cols-2"
+              allIds={services.map(({ slug }) => slug)}
+              items={pageServices.map((service) => ({
+                id: service.slug,
+                title: service.title,
+                content: <ServiceCard service={service} />,
+              }))}
+              endpoint="/api/admin/reorder/services"
+              viewLink={showAll
+                ? { href: "/admin/services", label: "Paginated view" }
+                : totalPages > 1 || filteredServices.length < services.length
+                  ? { href: "/admin/services?view=all", label: "Show all to reorder" }
+                  : undefined}
+            />
           ) : (
             <div className="rounded-lg border border-dashed border-[var(--lumivale-admin-border)] p-8 text-center lg:col-span-2">
               <p className="text-lg font-semibold text-[var(--lumivale-ink)]">
@@ -279,9 +294,6 @@ function ServiceCard({ service }: { service: Service }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-[var(--lumivale-admin-chip)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--lumivale-panel)]">
             {service.status}
-          </span>
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lumivale-admin-muted)]">
-            Sort {service.sortOrder}
           </span>
           {service.isDefault ? (
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lumivale-admin-muted)]">

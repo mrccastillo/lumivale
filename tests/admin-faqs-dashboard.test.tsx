@@ -58,10 +58,8 @@ describe("admin FAQs dashboard", () => {
 
     expect(screen.getByRole("heading", { name: "FAQs", level: 1 })).toBeInTheDocument();
     expect(screen.getByText("Content Management")).toBeInTheDocument();
-    expect(screen.getAllByText("Displayed FAQs").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Not displayed")).toBeInTheDocument();
-    expect(screen.getByText("Published in view")).toBeInTheDocument();
-    expect(screen.getByText("Drafts in view")).toBeInTheDocument();
+    expect(screen.getByText("Displayed FAQs")).toBeInTheDocument();
+    expect(screen.queryByText("Published in view")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New FAQ" })).toHaveAttribute(
       "href",
       "/admin/faqs?mode=create",

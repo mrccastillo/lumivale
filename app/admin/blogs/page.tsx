@@ -31,8 +31,6 @@ export default async function AdminBlogsPage({ searchParams }: AdminBlogsPagePro
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
-  const publishedCount = pagePosts.filter((post) => post.status === "published").length;
-  const draftCount = pagePosts.filter((post) => post.status === "draft").length;
 
   return (
     <section className="mx-auto flex w-full max-w-7xl flex-col gap-7">
@@ -61,17 +59,6 @@ export default async function AdminBlogsPage({ searchParams }: AdminBlogsPagePro
               New Blog
             </Link>
           </div>
-        </div>
-
-        <div className="grid gap-4 border-t border-white/10 bg-white/6 p-6 sm:grid-cols-2 sm:p-8 xl:grid-cols-4">
-          <MetricCard label="Matching posts" value={filteredPosts.length} note="Total results for current filters" />
-          <MetricCard label="Published on page" value={publishedCount} note="Visible public-ready articles" />
-          <MetricCard label="Drafts on page" value={draftCount} note="Posts still being prepared" />
-          <MetricCard
-            label="Current mode"
-            value={mode === "create" ? "Editor" : status === "all" ? "Library" : `${capitalize(status)} posts`}
-            note={mode === "create" ? "Editing content" : "Browsing posts"}
-          />
         </div>
       </section>
 
@@ -308,26 +295,6 @@ function BlogCard({ post }: { post: BlogPost }) {
           </form>
         </div>
       </div>
-    </article>
-  );
-}
-
-function MetricCard({
-  label,
-  note,
-  value,
-}: {
-  label: string;
-  note: string;
-  value: number | string;
-}) {
-  return (
-    <article data-admin-metric className="rounded-lg border border-white/12 bg-white/6 p-5 backdrop-blur-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/68">
-        {label}
-      </p>
-      <p className="mt-3 text-3xl font-semibold text-white">{value}</p>
-      <p className="mt-2 text-xs text-white/68">{note}</p>
     </article>
   );
 }

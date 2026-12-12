@@ -1,4 +1,4 @@
-import { CaseStudyOrder } from "./case-study-order";
+import { ContentOrder } from "@/app/admin/content-order";
 import Link from "next/link";
 
 import { CaseStudyForm } from "@/app/admin/case-studies/case-study-form";
@@ -29,9 +29,10 @@ export default async function AdminCaseStudiesPage({
   const errorMessage = firstValue(params?.error).trim();
   const requestedPage = parsePage(firstValue(params?.page));
   const filteredStudies = filterCaseStudies(studies, { query, status });
-  const totalPages = Math.max(1, Math.ceil(filteredStudies.length / PAGE_SIZE));
+  const showAll = params?.view === "all";
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(filteredStudies.length / PAGE_SIZE));
   const currentPage = Math.min(requestedPage, totalPages);
-  const pageStudies = filteredStudies.slice(
+  const pageStudies = showAll ? filteredStudies : filteredStudies.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
@@ -144,13 +145,24 @@ export default async function AdminCaseStudiesPage({
             </div>
           </form>
 
-          <CaseStudyOrder key={studies.map((study) => `${study.slug}:${study.sortOrder}`).join("|")} studies={studies.map(({ slug, title, status }) => ({ slug, title, status }))} />
-
-          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          <div className="mt-6">
             {pageStudies.length ? (
-              pageStudies.map((study) => (
-                <CaseStudyCard key={study.slug} study={study} />
-              ))
+              <ContentOrder
+                key={JSON.stringify(pageStudies.map(({ slug }) => slug).sort())}
+                className="grid gap-5 lg:grid-cols-2"
+                allIds={studies.map(({ slug }) => slug)}
+                items={pageStudies.map((study) => ({
+                  id: study.slug,
+                  title: study.title,
+                  content: <CaseStudyCard study={study} />,
+                }))}
+                endpoint="/api/admin/case-studies/reorder"
+                viewLink={showAll
+                  ? { href: "/admin/case-studies", label: "Paginated view" }
+                  : totalPages > 1 || filteredStudies.length < studies.length
+                    ? { href: "/admin/case-studies?view=all", label: "Show all to reorder" }
+                    : undefined}
+              />
             ) : (
               <div className="rounded-lg border border-dashed border-[var(--lumivale-admin-border)] p-8 text-center lg:col-span-2">
                 <p className="text-lg font-semibold text-[var(--lumivale-ink)]">
@@ -259,9 +271,6 @@ function CaseStudyCard({ study }: { study: CaseStudy }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-[var(--lumivale-admin-chip)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--lumivale-panel)]">
             {study.status}
-          </span>
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lumivale-admin-muted)]">
-            Sort {study.sortOrder}
           </span>
           {study.isDefault ? (
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lumivale-admin-muted)]">

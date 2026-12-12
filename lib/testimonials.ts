@@ -211,9 +211,10 @@ export async function updateTestimonial(
 
   validateInput(next);
 
+  const { sortOrder, ...content } = next;
   const updated = await collection(db).findOneAndUpdate(
     idFilter(id),
-    { $set: { ...next, updatedAt: new Date() } },
+    { $set: { ...content, ...(updates.sortOrder !== undefined && { sortOrder }), updatedAt: new Date() } },
     { returnDocument: "after" },
   );
 

@@ -48,6 +48,7 @@ export async function POST(
 
     await updateTestimonial(db, id, {
       ...input,
+      sortOrder: formData.has("sortOrder") ? input.sortOrder : undefined,
       imageUrl: imageUrl || (formData.get("removeImage") === "on" ? "" : input.imageUrl),
       videoUrl: videoUrl || input.videoUrl,
     });

@@ -43,10 +43,7 @@ describe("admin blogs dashboard", () => {
 
     expect(screen.getByRole("heading", { name: "Blogs", level: 1 })).toBeInTheDocument();
     expect(screen.getByText("Content Management")).toBeInTheDocument();
-    expect(screen.getByText("Matching posts")).toBeInTheDocument();
-    expect(screen.getByText("Published on page")).toBeInTheDocument();
-    expect(screen.getByText("Drafts on page")).toBeInTheDocument();
-    expect(screen.getByText("Current mode")).toBeInTheDocument();
+    expect(screen.queryByText("Matching posts")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New Blog" })).toHaveAttribute(
       "href",
       "/admin/blogs?mode=create",

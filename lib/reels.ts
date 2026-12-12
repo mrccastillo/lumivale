@@ -41,9 +41,12 @@ export async function createReel(db: ReelDb, input: ReelInput) {
 export async function updateReel(db: ReelDb, id: string, input: Partial<ReelInput>) {
   const query = idFilter(id); const current = await collection(db).findOne(query);
   if (!current) throw new ReelValidationError("Reel not found.");
-  const next = validateReelInput({ ...toReel(current), ...input });
-  const { id: ignored, ...fields } = next as ReelInput & { id?: string }; void ignored;
-  await collection(db).updateOne(query, { $set: { ...fields, updatedAt: new Date() } });
+  const next = validateReelInput({ ...toReel(current), ...input, sortOrder: input.sortOrder ?? current.sortOrder });
+  const { id: ignored, sortOrder, ...fields } = next as ReelInput & { id?: string };
+  void ignored;
+  await collection(db).updateOne(query, {
+    $set: { ...fields, ...(input.sortOrder !== undefined && { sortOrder }), updatedAt: new Date() },
+  });
 }
 export async function deleteReel(db: ReelDb, id: string) { await collection(db).deleteOne(idFilter(id)); }
 export async function getPublishedReelsForSite(): Promise<Reel[]> {

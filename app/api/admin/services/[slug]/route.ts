@@ -56,7 +56,13 @@ export async function POST(
     );
     const input = await applyServiceExampleVideoUploads(formData, inputWithImages);
 
-    await updateService(db, slug, input);
+    if (!formData.has("sortOrder")) {
+      const { sortOrder, ...content } = input;
+      void sortOrder;
+      await updateService(db, slug, content);
+    } else {
+      await updateService(db, slug, input);
+    }
   } catch (error) {
     return redirectTo(buildEditErrorHref(slug, getErrorMessage(error)));
   }

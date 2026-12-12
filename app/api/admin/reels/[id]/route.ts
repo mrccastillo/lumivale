@@ -13,7 +13,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     else if (action === "publish" || action === "draft") await updateReel(db, id, { status: action === "publish" ? "published" : "draft" });
     else if (action === "save") {
       const input = parseReelForm(form); const thumbnailUrl = await uploadReelThumbnail(form.get("thumbnailFile"));
-      await updateReel(db, id, { ...input, thumbnailUrl: thumbnailUrl || input.thumbnailUrl });
+      await updateReel(db, id, {
+        ...input,
+        sortOrder: form.has("sortOrder") ? input.sortOrder : undefined,
+        thumbnailUrl: thumbnailUrl || input.thumbnailUrl,
+      });
     } else throw new ReelValidationError("Unknown reel action.");
     revalidatePath("/"); revalidatePath("/admin/reels");
     return NextResponse.json({ ok: true });

@@ -49,7 +49,11 @@ describe("admin case studies dashboard", () => {
 
     expect(screen.getByRole("heading", { name: "Case Studies", level: 1 })).toBeInTheDocument();
     expect(screen.getByText("Story Management")).toBeInTheDocument();
-    expect(screen.getByText("Reorder case studies")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Drag Comment Awareness Sprint" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show all to reorder" })).toHaveAttribute(
+      "href",
+      "/admin/case-studies?view=all",
+    );
     expect(screen.getByRole("link", { name: "Published" })).toBeInTheDocument();
     expect(screen.getByText("7 total case studies")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New Case Study" })).toHaveAttribute(

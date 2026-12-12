@@ -163,12 +163,6 @@ export function TestimonialForm({
           </select>
         </div>
 
-        <Field
-          label="Sort order"
-          name="sortOrder"
-          type="number"
-          defaultValue={String(testimonial?.sortOrder ?? 0)}
-        />
       </div>
 
       {selectedType === "video" ? (

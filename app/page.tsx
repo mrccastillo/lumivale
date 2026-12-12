@@ -267,7 +267,7 @@ export default async function Home() {
                   Clients we support
                 </p>
 
-                <HeroClientMarquee clients={heroClients} />
+                {heroClients.length > 0 && <HeroClientMarquee clients={heroClients} />}
               </div>
             </MotionItem>
           </MotionGroup>
@@ -488,7 +488,7 @@ async function getHomeHeroClients(): Promise<HeroClientInput[]> {
     const clients = await getHeroClients(db);
 
     return clients.length
-      ? clients.map((client) => ({
+      ? clients.filter((client) => client.showInHero !== false).map((client) => ({
           clientName: client.clientName,
           logoUrl: client.logoUrl,
         }))

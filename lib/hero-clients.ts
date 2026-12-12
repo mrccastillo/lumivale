@@ -7,12 +7,19 @@ export type HeroClient = {
   sortOrder: number;
   createdAt: Date;
   updatedAt: Date;
+} & HeroClientDetails;
+
+type HeroClientDetails = {
+  contactName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  showInHero?: boolean;
 };
 
 export type HeroClientInput = {
   clientName: string;
   logoUrl: string;
-};
+} & HeroClientDetails;
 
 type HeroClientDocument = Omit<HeroClient, "id" | "sortOrder"> & {
   _id: ObjectId | string;
@@ -46,19 +53,30 @@ function collection(db: HeroClientsDb) {
     insertOne(document: HeroClientDocument): Promise<{ insertedId: unknown }>;
     updateOne(
       query: Filter<HeroClientDocument>,
-      update: { $set: Pick<HeroClient, "sortOrder" | "updatedAt"> },
+      update: { $set: Partial<HeroClient> },
     ): Promise<{ matchedCount: number }>;
   };
 }
 
 function toHeroClient(document: HeroClientDocument): HeroClient {
+  const { contactName, contactEmail, contactPhone, showInHero } = document;
   return {
+    ...normalizeDetails({ contactName, contactEmail, contactPhone, showInHero }),
     clientName: document.clientName,
     createdAt: document.createdAt,
     id: String(document._id),
     logoUrl: document.logoUrl,
     sortOrder: document.sortOrder ?? 0,
     updatedAt: document.updatedAt,
+  };
+}
+
+function normalizeDetails(input: HeroClientDetails): HeroClientDetails {
+  return {
+    ...(input.contactName !== undefined && { contactName: input.contactName.trim() }),
+    ...(input.contactEmail !== undefined && { contactEmail: input.contactEmail.trim() }),
+    ...(input.contactPhone !== undefined && { contactPhone: input.contactPhone.trim() }),
+    ...(input.showInHero !== undefined && { showInHero: input.showInHero }),
   };
 }
 
@@ -70,14 +88,15 @@ function idFilter(id: string): Filter<HeroClientDocument> {
 
 function normalizeInput(input: HeroClientInput): HeroClientInput {
   return {
+    ...normalizeDetails(input),
     clientName: input.clientName.trim(),
     logoUrl: input.logoUrl.trim(),
   };
 }
 
-function validateInput(input: HeroClientInput) {
-  if (!input.clientName || !input.logoUrl) {
-    throw new Error("Client name and logo URL are required.");
+function validateContactDetails(input: HeroClientDetails) {
+  if (input.contactEmail && !/^[^\s@]+@[^\s@]+$/.test(input.contactEmail)) {
+    throw new Error("Enter a valid contact email.");
   }
 }
 
@@ -85,7 +104,31 @@ export function parseHeroClientFormData(formData: FormData): HeroClientInput {
   return normalizeInput({
     clientName: String(formData.get("clientName") ?? ""),
     logoUrl: String(formData.get("logoUrl") ?? ""),
+    contactName: String(formData.get("contactName") ?? ""),
+    contactEmail: String(formData.get("contactEmail") ?? ""),
+    contactPhone: String(formData.get("contactPhone") ?? ""),
+    showInHero: formData.get("showInHero") === "on",
   });
+}
+
+export async function updateHeroClient(db: HeroClientsDb, id: string, input: HeroClientInput) {
+  const normalized = normalizeInput(input);
+  if (!normalized.clientName) throw new Error("Company name is required.");
+  validateContactDetails(normalized);
+  const { logoUrl, ...details } = normalized;
+  const result = await collection(db).updateOne(
+    idFilter(id),
+    { $set: { ...details, ...(logoUrl && { logoUrl }), updatedAt: new Date() } },
+  );
+  if (!result.matchedCount) throw new Error("Client not found.");
+}
+
+export async function setHeroClientVisibility(db: HeroClientsDb, id: string, showInHero: boolean) {
+  const result = await collection(db).updateOne(
+    idFilter(id),
+    { $set: { showInHero, updatedAt: new Date() } },
+  );
+  if (!result.matchedCount) throw new Error("Client not found.");
 }
 
 export async function getHeroClients(db: HeroClientsDb) {
@@ -97,7 +140,10 @@ export async function getHeroClients(db: HeroClientsDb) {
 export async function createHeroClient(db: HeroClientsDb, input: HeroClientInput) {
   const normalized = normalizeInput(input);
 
-  validateInput(normalized);
+  if (!normalized.clientName || !normalized.logoUrl) {
+    throw new Error("Client name and logo URL are required.");
+  }
+  validateContactDetails(normalized);
 
   const now = new Date();
   const result = await collection(db).insertOne({

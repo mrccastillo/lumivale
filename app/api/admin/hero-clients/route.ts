@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 
 import { uploadCoverImage } from "@/app/api/admin/blogs/upload-cover";
 import { requireAdminAccess } from "@/lib/admin-auth";
@@ -41,5 +42,6 @@ export async function POST(request: Request) {
     return redirectTo(buildCreateErrorHref(getErrorMessage(error)));
   }
 
+  revalidatePath("/");
   return redirectTo("/admin/hero-clients?status=created");
 }

@@ -44,8 +44,6 @@ export default async function AdminFaqsPage({ searchParams }: AdminFaqsPageProps
   );
   const reorderFaqs = pageFaqs.map(toFaqReorderItem);
   const canReorder = !query && status === "all";
-  const publishedCount = pageFaqs.filter((faq) => faq.status === "published").length;
-  const draftCount = pageFaqs.filter((faq) => faq.status === "draft").length;
   const displayedCount = displayedFaqIds.size;
   const notDisplayedCount = faqs.length - displayedCount;
   const baseHref = buildFaqsHref({
@@ -80,17 +78,6 @@ export default async function AdminFaqsPage({ searchParams }: AdminFaqsPageProps
               New FAQ
             </Link>
           </div>
-        </div>
-
-        <div className="grid gap-4 border-t border-white/10 bg-white/6 p-6 sm:grid-cols-2 sm:p-8 xl:grid-cols-4">
-          <MetricCard label="Displayed FAQs" value={displayedCount} note="Published FAQs currently shown on the homepage" />
-          <MetricCard label="Not displayed" value={notDisplayedCount} note="Drafts and published FAQs outside the first five" />
-          <MetricCard label="Published in view" value={publishedCount} note="Published answers in this tab and filter" />
-          <MetricCard
-            label="Drafts in view"
-            value={draftCount}
-            note="Questions still being prepared"
-          />
         </div>
       </section>
 
@@ -310,26 +297,6 @@ function CreateFaqModal({
         </div>
       </div>
     </div>
-  );
-}
-
-function MetricCard({
-  label,
-  note,
-  value,
-}: {
-  label: string;
-  note: string;
-  value: number | string;
-}) {
-  return (
-    <article data-admin-metric className="rounded-lg border border-white/12 bg-white/6 p-5 backdrop-blur-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/68">
-        {label}
-      </p>
-      <p className="mt-3 text-3xl font-semibold text-white">{value}</p>
-      <p className="mt-2 text-xs text-white/68">{note}</p>
-    </article>
   );
 }
 

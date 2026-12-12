@@ -20,7 +20,7 @@ const pageTitles: Record<string, string> = {
   "/admin/case-studies": "Case Studies",
   "/admin/reels": "Reels",
   "/admin/testimonials": "Testimonials",
-  "/admin/hero-clients": "Hero Clients",
+  "/admin/hero-clients": "Clients",
   "/admin/faqs": "FAQs",
   "/admin/users": "Users",
   "/admin/trusted-clients": "Trusted Clients",

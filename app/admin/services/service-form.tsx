@@ -169,14 +169,8 @@ export function ServiceForm({
       <div className={styles.sectionIntro}><span>EDIT SECTION</span><p>{editorSections.find((section) => section.id === activeSection)?.description}</p></div>
       <section {...panel("overview")}>
       <h2>Service overview</h2>
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_140px_170px]">
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_170px]">
         <Field label="Title" name="title" required defaultValue={service?.title} />
-        <Field
-          label="Sort order"
-          name="sortOrder"
-          type="number"
-          defaultValue={String(service?.sortOrder ?? 0)}
-        />
         <div>
           <FieldLabel htmlFor="service-status">Status</FieldLabel>
           <select
